@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14123a">
+  <title>Ludo Royale — Classic Board Game</title>
+  <meta name="description" content="Play Ludo with friends on one device or against the computer. 2–4 players, three AI difficulty levels.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   Ludo Royale — styles (mobile-first)
+   ========================================================================== */
+:root {
+  --red: #e53935;    --red-d: #b71c1c;    --red-l: #ffcdd2;
+  --green: #43a047;  --green-d: #1b5e20;  --green-l: #c8e6c9;
+  --yellow: #fdd835; --yellow-d: #f9a825; --yellow-l: #fff9c4;
+  --blue: #1e88e5;   --blue-d: #0d47a1;   --blue-l: #bbdefb;
+  --ink: #f4f3ff;
+  --muted: #b3b0d9;
+  --bg1: #14123a;
+  --bg2: #241a5c;
+  --panel: rgba(255, 255, 255, .08);
+  --panel-b: rgba(255, 255, 255, .16);
+  --accent: #ffc83d;
+  --radius: 18px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-d: 'Fredoka', 'Inter', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg1);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- background ---------- */
+.bg {
+  position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(60vmax 60vmax at 10% 8%, rgba(229, 57, 53, .28), transparent 60%),
+    radial-gradient(55vmax 55vmax at 92% 12%, rgba(67, 160, 71, .25), transparent 60%),
+    radial-gradient(60vmax 60vmax at 90% 95%, rgba(253, 216, 53, .18), transparent 60%),
+    radial-gradient(60vmax 60vmax at 6% 92%, rgba(30, 136, 229, .3), transparent 60%),
+    linear-gradient(160deg, var(--bg1), var(--bg2));
+}
+
+#app { min-height: 100vh; min-height: 100dvh; padding: max(12px, env(safe-area-inset-top)) 14px 24px; }
+.screen { display: none; animation: fade .35s ease; }
+.screen.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- buttons ---------- */
+.btn {
+  border: 1px solid var(--panel-b);
+  background: var(--panel);
+  padding: 11px 18px;
+  border-radius: 14px;
+  font-weight: 600;
+  transition: transform .12s, background .2s, box-shadow .2s, opacity .2s;
+  backdrop-filter: blur(6px);
+}
+.btn:hover:not(:disabled) { background: rgba(255, 255, 255, .16); transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.btn.primary {
+  background: linear-gradient(180deg, #ffd45e, #ffb300);
+  color: #2b1d00; border-color: #ffe08a;
+  box-shadow: 0 6px 18px rgba(255, 179, 0, .35), inset 0 -3px 0 rgba(0, 0, 0, .12);
+}
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffdc7a, #ffbc1f); }
+.btn.primary:disabled { opacity: .45; box-shadow: none; }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 8px 12px; border-radius: 12px; font-size: .9rem; }
+.btn.big { padding: 15px 22px; font-size: 1.12rem; border-radius: 16px; width: 100%; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ==========================================================================
+   Main menu
+   ========================================================================== */
+.menu-card {
+  max-width: 640px; margin: 0 auto;
+  background: var(--panel); border: 1px solid var(--panel-b);
+  border-radius: 26px; padding: 22px 18px 24px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+.hero { text-align: center; margin-bottom: 8px; }
+.logo { display: inline-grid; grid-template-columns: repeat(2, 26px); gap: 5px; transform: rotate(-8deg); margin-bottom: 8px; }
+.lg { width: 26px; height: 26px; border-radius: 8px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .2), 0 4px 10px rgba(0, 0, 0, .3); }
+.lg.r { background: var(--red); } .lg.g { background: var(--green); }
+.lg.b { background: var(--blue); } .lg.y { background: var(--yellow); }
+h1 { font-family: var(--font-d); font-size: clamp(2.2rem, 9vw, 3.2rem); margin: 0; letter-spacing: .5px;
+  background: linear-gradient(90deg, #ff8a80, #ffd54f, #a5d6a7, #90caf9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tagline { margin: 2px 0 0; color: var(--muted); }
+.group { margin-top: 18px; }
+.group h2 { font-family: var(--font-d); font-weight: 500; font-size: 1.05rem; margin: 0 0 8px; color: #e4e1ff; letter-spacing: .3px; }
+
+.mode-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+.mode {
+  position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; text-align: left; align-items: center;
+  padding: 12px 14px; border-radius: 16px; border: 2px solid var(--panel-b); background: rgba(255, 255, 255, .05);
+  transition: .18s;
+}
+.mode .ico { grid-row: span 2; font-size: 1.7rem; }
+.mode b { font-size: 1rem; }
+.mode small { color: var(--muted); }
+.mode:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.mode.selected { border-color: var(--accent); background: rgba(255, 200, 61, .14); box-shadow: 0 0 0 4px rgba(255, 200, 61, .12); }
+.mode.disabled { opacity: .55; border-style: dashed; }
+.soon { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: .7rem; font-weight: 700; background: #6b5cff; color: #fff; padding: 2px 8px; border-radius: 99px; }
+
+.seg { display: flex; gap: 6px; background: rgba(0, 0, 0, .25); padding: 5px; border-radius: 14px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 10px 6px; border-radius: 10px; font-weight: 600; color: var(--muted); transition: .15s; }
+.seg button.selected { background: linear-gradient(180deg, #ffd45e, #ffb300); color: #2b1d00; box-shadow: 0 3px 10px rgba(0, 0, 0, .3); }
+.hint { color: var(--muted); font-size: .88rem; margin: 8px 2px 0; min-height: 1.2em; }
+
+.seat-list { display: grid; gap: 8px; }
+.seat-row { display: grid; grid-template-columns: 26px 1fr 128px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: rgba(0, 0, 0, .22); }
+.swatch { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25), 0 0 0 2px rgba(255, 255, 255, .85); background: #888; }
+.c-red > .swatch { background: var(--red); } .c-green > .swatch { background: var(--green); }
+.c-yellow > .swatch { background: var(--yellow); } .c-blue > .swatch { background: var(--blue); }
+.seat-row input, .seat-row select {
+  width: 100%; min-width: 0; font: inherit; color: var(--ink); background: rgba(255, 255, 255, .09);
+  border: 1px solid var(--panel-b); border-radius: 10px; padding: 9px 10px;
+}
+.seat-row select option { color: #111; }
+
+.opts summary { cursor: pointer; font-family: var(--font-d); font-size: 1.05rem; color: #e4e1ff; padding: 4px 0; }
+.check { display: flex; gap: 10px; align-items: center; padding: 8px 4px; color: #e6e4ff; }
+.check input { width: 20px; height: 20px; accent-color: #ffb300; }
+.menu-actions { margin-top: 22px; display: grid; gap: 10px; }
+
+/* ==========================================================================
+   Game screen
+   ========================================================================== */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1100px; margin: 0 auto 10px; }
+.topbar .title { font-family: var(--font-d); font-size: 1.3rem; display: none; }
+.tools { display: flex; gap: 6px; }
+
+.game-layout {
+  display: grid; gap: 12px; max-width: 1100px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "players" "board" "controls";
+}
+.players { grid-area: players; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.board-wrap { grid-area: board; position: relative; width: min(100%, 680px); margin: 0 auto; aspect-ratio: 1; }
+.controls { grid-area: controls; display: grid; gap: 10px; width: min(100%, 680px); margin: 0 auto; }
+
+@media (min-width: 900px) {
+  .topbar .title { display: block; }
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 18px;
+    grid-template-areas: "board players" "board controls";
+    grid-template-rows: auto auto; align-content: start;
+  }
+  .board-wrap { width: min(100%, calc(100vh - 100px)); margin: 0; justify-self: end; }
+  .players { grid-template-columns: 1fr; }
+  .controls { width: 100%; margin: 0; }
+}
+@media (max-width: 520px) {
+  .tools .btn span { display: none; }
+  .pcard small { display: none; }
+}
+
+/* ---------- player cards ---------- */
+.pcard {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 14px; background: var(--panel); border: 2px solid transparent;
+  transition: .25s; min-width: 0;
+}
+.pcard .pinfo { min-width: 0; line-height: 1.2; }
+.pcard b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+.pcard small { color: var(--muted); text-transform: capitalize; }
+.pcard.active { background: rgba(255, 255, 255, .16); transform: scale(1.02); }
+.pcard.c-red.active { border-color: var(--red); box-shadow: 0 0 18px rgba(229, 57, 53, .5); }
+.pcard.c-green.active { border-color: var(--green); box-shadow: 0 0 18px rgba(67, 160, 71, .5); }
+.pcard.c-yellow.active { border-color: var(--yellow); box-shadow: 0 0 18px rgba(253, 216, 53, .45); }
+.pcard.c-blue.active { border-color: var(--blue); box-shadow: 0 0 18px rgba(30, 136, 229, .5); }
+.pprog { display: flex; gap: 3px; }
+.pprog i { width: 9px; height: 16px; border-radius: 4px; background: rgba(255, 255, 255, .18); }
+.pprog i.on { background: var(--accent); box-shadow: 0 0 8px rgba(255, 200, 61, .7); }
+
+/* ---------- the board ---------- */
+.board {
+  position: relative; width: 100%; height: 100%;
+  background: #fffdf7; border-radius: 14px;
+  box-shadow: 0 0 0 5px #fff, 0 0 0 8px rgba(0, 0, 0, .25), 0 26px 60px rgba(0, 0, 0, .55);
+  container-type: inline-size;
+  user-select: none;
+}
+.board > * { position: absolute; }
+.base { border-radius: 10px; }
+.base.c-red { background: var(--red); } .base.c-green { background: var(--green); }
+.base.c-yellow { background: var(--yellow); } .base.c-blue { background: var(--blue); }
+.base-inner {
+  position: absolute; inset: 16.667%; background: #fffdf7; border-radius: 12%;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .18);
+}
+.slot { position: absolute; width: 16.667%; height: 16.667%; border-radius: 50%; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35); }
+.base.c-red .slot { background: var(--red-l); } .base.c-green .slot { background: var(--green-l); }
+.base.c-yellow .slot { background: var(--yellow-l); } .base.c-blue .slot { background: var(--blue-l); }
+.base.inactive { filter: grayscale(.85) brightness(.9); opacity: .6; }
+.base.turn::before { content: ''; position: absolute; inset: 0; border-radius: 10px; animation: glow 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes glow { 0%, 100% { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .0), 0 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .95), 0 0 18px 2px rgba(255, 255, 255, .6); } }
+
+.cell { background: #fffdf7; border: 1px solid rgba(0, 0, 0, .2); box-sizing: border-box; display: grid; place-items: center; font-size: 4.2cqw; line-height: 1; color: rgba(0, 0, 0, .55); }
+.cell.c-red { background: var(--red); } .cell.c-green { background: var(--green); }
+.cell.c-yellow { background: var(--yellow); } .cell.c-blue { background: var(--blue); }
+.cell.start { color: rgba(255, 255, 255, .95); text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.cell.start.c-yellow { color: rgba(80, 55, 0, .85); text-shadow: none; }
+.cell.start { font-size: 4.6cqw; }
+.cell.start::after { content: '➜'; display: block; }
+.cell.start[data-dir='d']::after { transform: rotate(90deg); }
+.cell.start[data-dir='l']::after { transform: rotate(180deg); }
+.cell.start[data-dir='u']::after { transform: rotate(-90deg); }
+.cell.star::after { content: '★'; font-size: 4.4cqw; color: #8d8d99; }
+.cell.home.c-red { background: color-mix(in srgb, var(--red) 82%, #fff); }
+.cell.home.c-green { background: color-mix(in srgb, var(--green) 82%, #fff); }
+.cell.home.c-yellow { background: color-mix(in srgb, var(--yellow) 90%, #fff); }
+.cell.home.c-blue { background: color-mix(in srgb, var(--blue) 82%, #fff); }
+
+.centre { background: #fff; border: 1px solid rgba(0, 0, 0, .2); overflow: hidden; }
+.tri { position: absolute; inset: 0; }
+.t-red { background: var(--red); clip-path: polygon(0 0, 50% 50%, 0 100%); }
+.t-green { background: var(--green); clip-path: polygon(0 0, 100% 0, 50% 50%); }
+.t-yellow { background: var(--yellow); clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+.t-blue { background: var(--blue); clip-path: polygon(0 100%, 100% 100%, 50% 50%); }
+
+/* ---------- tokens ---------- */
+.token {
+  position: absolute; width: 5.4%; aspect-ratio: 1; padding: 0; border-radius: 50%;
+  border: 0; transform: translate(-50%, -50%) scale(var(--s, 1));
+  transition: left .16s linear, top .16s linear, transform .2s;
+  box-shadow: 0 .5cqw 1cqw rgba(0, 0, 0, .45), inset 0 -.7cqw 0 rgba(0, 0, 0, .25), 0 0 0 .35cqw #fff;
+}
+.token::after { content: ''; position: absolute; left: 22%; top: 14%; width: 34%; height: 26%; border-radius: 50%; background: rgba(255, 255, 255, .6); filter: blur(.2cqw); }
+.token::before { content: ''; position: absolute; inset: 28%; border-radius: 50%; background: rgba(255, 255, 255, .28); box-shadow: inset 0 .3cqw .6cqw rgba(0, 0, 0, .25); }
+.token.c-red { background: radial-gradient(circle at 35% 30%, #ff8a80, var(--red) 55%, var(--red-d)); }
+.token.c-green { background: radial-gradient(circle at 35% 30%, #a5d6a7, var(--green) 55%, var(--green-d)); }
+.token.c-yellow { background: radial-gradient(circle at 35% 30%, #fff59d, var(--yellow) 55%, var(--yellow-d)); }
+.token.c-blue { background: radial-gradient(circle at 35% 30%, #90caf9, var(--blue) 55%, var(--blue-d)); }
+.token.lifted { transform: translate(-50%, -50%) scale(calc(var(--s, 1) * 1.3)); }
+.token.movable { cursor: pointer; animation: pulse 0.95s ease-in-out infinite; z-index: 40 !important; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 .5cqw 1cqw rgba(0, 0, 0, .45), inset 0 -.7cqw 0 rgba(0, 0, 0, .25), 0 0 0 .35cqw #fff, 0 0 0 .6cqw rgba(255, 255, 255, .0); }
+  50% { box-shadow: 0 .5cqw 1cqw rgba(0, 0, 0, .45), inset 0 -.7cqw 0 rgba(0, 0, 0, .25), 0 0 0 .35cqw #fff, 0 0 0 1.3cqw rgba(255, 255, 255, .7); }
+}
+.token.shake { animation: shake .35s; }
+@keyframes shake { 20%, 60% { margin-left: -4px; } 40%, 80% { margin-left: 4px; } }
+.target { width: 5.4%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); border: .5cqw dashed #fff; background: rgba(255, 255, 255, .25); pointer-events: none; z-index: 8; animation: ping 1s ease-in-out infinite; }
+@keyframes ping { 50% { transform: translate(-50%, -50%) scale(1.25); } }
+
+.pause-overlay { position: absolute; inset: 0; border-radius: 14px; background: rgba(20, 18, 58, .82); backdrop-filter: blur(8px); display: grid; place-items: center; text-align: center; z-index: 50; }
+.pause-overlay h2 { font-family: var(--font-d); font-size: 2rem; margin: 0 0 14px; }
+
+/* ---------- dice / status / log ---------- */
+.dice-card { display: flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--panel-b); padding: 12px 16px; border-radius: var(--radius); }
+.dice-side { display: grid; gap: 4px; justify-items: start; }
+.kbd { color: var(--muted); }
+.dice {
+  --dc: #bbb; width: 78px; height: 78px; flex: none; padding: 10px; border: 0; border-radius: 18px;
+  background: linear-gradient(145deg, #fff, #e8e6f5);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .4), inset 0 -5px 0 rgba(0, 0, 0, .1), 0 0 0 4px var(--dc);
+  transition: box-shadow .2s, transform .2s;
+}
+.dice[data-seat='red'] { --dc: var(--red); } .dice[data-seat='green'] { --dc: var(--green); }
+.dice[data-seat='yellow'] { --dc: var(--yellow); } .dice[data-seat='blue'] { --dc: var(--blue); }
+.dice .face { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; }
+.dice .face i { place-self: center; width: 12px; height: 12px; border-radius: 50%; background: transparent; }
+.dice .face i.on { background: radial-gradient(circle at 35% 30%, #555, #111); }
+.dice[data-value='1'] .face i.on { background: radial-gradient(circle at 35% 30%, #ff6b6b, #c62828); width: 16px; height: 16px; }
+.dice.ready { cursor: pointer; animation: bob 1.1s ease-in-out infinite; }
+.dice:disabled { opacity: 1; }
+@keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
+.dice.rolling { animation: tumble .28s linear infinite; }
+@keyframes tumble { 0% { transform: rotate(0) scale(1.05); } 50% { transform: rotate(180deg) scale(.92); } 100% { transform: rotate(360deg) scale(1.05); } }
+.dice.landed { animation: land .4s ease-out; }
+@keyframes land { 0% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+.status { min-height: 3.1em; display: flex; align-items: center; padding: 10px 14px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--panel-b); border-left-width: 6px; font-weight: 600; }
+.status.c-red { border-left-color: var(--red); } .status.c-green { border-left-color: var(--green); }
+.status.c-yellow { border-left-color: var(--yellow); } .status.c-blue { border-left-color: var(--blue); }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; color: var(--muted); }
+.log li { padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, .18); border-left: 3px solid #777; animation: fade .3s; }
+.log li.c-red { border-left-color: var(--red); } .log li.c-green { border-left-color: var(--green); }
+.log li.c-yellow { border-left-color: var(--yellow); } .log li.c-blue { border-left-color: var(--blue); }
+.log li:nth-child(n+4) { display: none; }
+@media (min-width: 900px) { .log li:nth-child(n+4) { display: block; } }
+
+/* ---------- modals ---------- */
+.modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(8, 6, 30, .7); backdrop-filter: blur(6px); animation: fade .2s; }
+.modal-card { width: min(100%, 440px); max-height: 92vh; overflow: auto; text-align: center; background: linear-gradient(180deg, #2c2470, #1d1752); border: 1px solid var(--panel-b); border-radius: 24px; padding: 26px 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.modal-card.wide { width: min(100%, 600px); text-align: left; }
+.modal-card.small { width: min(100%, 360px); }
+.modal-card h2 { font-family: var(--font-d); margin: 0 0 10px; font-size: 1.7rem; }
+.modal-card .btn { margin-top: 10px; }
+.rules-body { color: #e4e1ff; line-height: 1.5; }
+.rules-body ol { padding-left: 20px; } .rules-body li { margin: 6px 0; }
+.rules-body kbd { background: rgba(255, 255, 255, .15); padding: 1px 7px; border-radius: 6px; }
+.rules-body .note { color: var(--muted); font-size: .92rem; }
+.modal-card.wide > .btn { display: block; margin: 12px auto 0; }
+.trophy { font-size: 4.5rem; animation: bounce 1s ease infinite; }
+@keyframes bounce { 50% { transform: translateY(-10px) rotate(4deg); } }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 120; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { top: 110vh; transform: rotate(900deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (min-width: 600px) { .mode-grid { grid-template-columns: repeat(3, 1fr); } .mode { grid-template-columns: 1fr; text-align: center; } .mode .ico { grid-row: auto; } }
+
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <main id="app">
+    <!-- ============================ MAIN MENU ============================ -->
+    <section id="menu" class="screen active" aria-label="Main menu">
+      <div class="menu-card">
+        <header class="hero">
+          <div class="logo" aria-hidden="true"><i class="lg r"></i><i class="lg g"></i><i class="lg b"></i><i class="lg y"></i></div>
+          <h1>Ludo Royale</h1>
+          <p class="tagline">The classic race-home board game</p>
+        </header>
+
+        <div class="group">
+          <h2>Game mode</h2>
+          <div class="mode-grid" id="mode-grid" role="radiogroup" aria-label="Game mode">
+            <button class="mode" data-mode="local" role="radio"><span class="ico">👥</span><b>Local Multiplayer</b><small>Friends share one device</small></button>
+            <button class="mode" data-mode="computer" role="radio"><span class="ico">🤖</span><b>Vs Computer</b><small>You against AI opponents</small></button>
+            <button class="mode disabled" data-mode="online" role="radio" disabled aria-disabled="true"><span class="ico">🌐</span><b>Online Multiplayer</b><small>Future feature — needs a game server</small><em class="soon">Coming later</em></button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Number of players</h2>
+          <div class="seg" id="count-seg" role="radiogroup" aria-label="Number of players">
+            <button data-count="2" role="radio">2 Players</button>
+            <button data-count="3" role="radio">3 Players</button>
+            <button data-count="4" role="radio">4 Players</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Players</h2>
+          <div id="seat-list" class="seat-list"></div>
+        </div>
+
+        <div class="group" id="level-group">
+          <h2>Computer difficulty</h2>
+          <div class="seg" id="level-seg" role="radiogroup" aria-label="AI difficulty">
+            <button data-level="easy" role="radio">Easy</button>
+            <button data-level="medium" role="radio">Medium</button>
+            <button data-level="hard" role="radio">Hard</button>
+          </div>
+          <p class="hint" id="level-hint"></p>
+        </div>
+
+        <details class="group opts">
+          <summary>Game options</summary>
+          <label class="check"><input type="checkbox" id="opt-capture"> Bonus roll after a capture</label>
+          <label class="check"><input type="checkbox" id="opt-finish"> Bonus roll when a token reaches home</label>
+          <label class="check"><input type="checkbox" id="opt-sixes"> Three sixes in a row forfeit the turn</label>
+          <label class="check"><input type="checkbox" id="opt-auto"> Auto-move when only one move is possible</label>
+          <label class="check"><input type="checkbox" id="opt-fast"> Fast animations</label>
+        </details>
+
+        <div class="menu-actions">
+          <button class="btn primary big" id="btn-new">▶ New Game</button>
+          <button class="btn big" id="btn-resume" hidden>↺ Resume Saved Game</button>
+          <div class="row">
+            <button class="btn ghost" id="btn-rules-menu">📖 Rules</button>
+            <button class="btn ghost" id="btn-sound-menu" aria-pressed="true">🔊 Sound: On</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== GAME =============================== -->
+    <section id="game" class="screen" aria-label="Game">
+      <header class="topbar">
+        <button class="btn small ghost" id="btn-menu" title="Back to main menu">☰ Menu</button>
+        <div class="title">Ludo Royale</div>
+        <div class="tools">
+          <button class="btn small ghost" id="btn-pause" title="Pause / resume">⏸ <span>Pause</span></button>
+          <button class="btn small ghost" id="btn-restart" title="Restart game">⟲ <span>Restart</span></button>
+          <button class="btn small ghost" id="btn-sound" title="Toggle sound" aria-pressed="true">🔊</button>
+          <button class="btn small ghost" id="btn-rules" title="Rules">📖</button>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <div id="players" class="players" aria-label="Players"></div>
+
+        <div class="board-wrap">
+          <div id="board" class="board" role="application" aria-label="Ludo board"></div>
+          <div id="pause-overlay" class="pause-overlay" hidden>
+            <div><h2>Game paused</h2><button class="btn primary" id="btn-resume-game">▶ Resume</button></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="dice-card" id="dice-card">
+            <button id="dice" class="dice" aria-label="Roll the dice" disabled></button>
+            <div class="dice-side">
+              <button id="roll-btn" class="btn primary" disabled>🎲 Roll Dice</button>
+              <small class="kbd">or press Space</small>
+            </div>
+          </div>
+          <div id="status" class="status" role="status" aria-live="polite">Welcome!</div>
+          <ul id="log" class="log" aria-label="Recent events"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================== MODALS ============================== -->
+  <div class="modal" id="rules-modal" hidden>
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <h2 id="rules-title">How to play Ludo</h2>
+      <div class="rules-body">
+        <p><b>Goal:</b> be the first to bring all four of your tokens around the board and into the centre.</p>
+        <ol>
+          <li>Each player starts with <b>four tokens in their base</b>.</li>
+          <li>Roll a <b>6</b> to bring a token out onto your coloured start square.</li>
+          <li>Rolling a <b>6 gives you another turn</b>. Three 6s in a row forfeit your turn (option).</li>
+          <li>Tokens travel <b>clockwise</b> around the whole track, then turn into their own coloured home column.</li>
+          <li>Landing on a square holding an opponent's token <b>captures</b> it — it goes back to its base. Capturing earns a bonus roll (option).</li>
+          <li><b>Safe squares</b> — the four coloured start squares and the four ★ stars — protect tokens from capture. Tokens in the home column are always safe.</li>
+          <li>You need the <b>exact number</b> to land on the final home spot. A roll that is too high cannot be used by that token.</li>
+          <li>If you cannot move, your turn passes. Reaching home also earns a bonus roll (option).</li>
+          <li>The first player to bring <b>all four tokens home</b> wins.</li>
+        </ol>
+        <p><b>Controls:</b> click/tap the dice (or press <kbd>Space</kbd>) to roll, then click a glowing token to move it. Hover a glowing token to preview where it will land.</p>
+        <p class="note"><b>Notes:</b> Your own tokens may share a square. Online multiplayer is a planned future feature and is not part of this version — the multiplayer here is local, on one device.</p>
+      </div>
+      <button class="btn primary" data-close="rules-modal">Got it</button>
+    </div>
+  </div>
+
+  <div class="modal" id="win-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="trophy" aria-hidden="true">🏆</div>
+      <h2 id="win-title">Winner!</h2>
+      <p id="win-text"></p>
+      <div class="row">
+        <button class="btn primary" id="btn-again">Play Again</button>
+        <button class="btn" id="btn-win-menu">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-card small" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button class="btn primary" id="confirm-yes">Yes</button>
+        <button class="btn" id="confirm-no">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <script>
+/**
+ * constants.js — Board geometry and shared constants.
+ *
+ * Board is a 15x15 grid. Cells are addressed [row, col].
+ * Seats (colours) go clockwise: 0 Red (top-left), 1 Green (top-right),
+ * 2 Yellow (bottom-right), 3 Blue (bottom-left).
+ *
+ * Token position model (relative to the owning seat):
+ *   -1        in the home base
+ *    0..50    on the shared 52-cell track (0 = the seat's start cell)
+ *   51..55    on the seat's private home column
+ *    56       finished (centre of the board)
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+
+  const COLORS = [
+    { id: 'red', name: 'Red', hex: '#e53935' },
+    { id: 'green', name: 'Green', hex: '#43a047' },
+    { id: 'yellow', name: 'Yellow', hex: '#fdd835' },
+    { id: 'blue', name: 'Blue', hex: '#1e88e5' },
+  ];
+
+  // The 52 shared track cells in clockwise order, starting at Red's start cell.
+  const TRACK = [
+    [6, 1], [6, 2], [6, 3], [6, 4], [6, 5],
+    [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6],
+    [0, 7], [0, 8],
+    [1, 8], [2, 8], [3, 8], [4, 8], [5, 8],
+    [6, 9], [6, 10], [6, 11], [6, 12], [6, 13], [6, 14],
+    [7, 14], [8, 14],
+    [8, 13], [8, 12], [8, 11], [8, 10], [8, 9],
+    [9, 8], [10, 8], [11, 8], [12, 8], [13, 8], [14, 8],
+    [14, 7], [14, 6],
+    [13, 6], [12, 6], [11, 6], [10, 6], [9, 6],
+    [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [8, 0],
+    [7, 0], [6, 0],
+  ];
+
+  const TRACK_LENGTH = 52;
+  const START_INDEX = [0, 13, 26, 39];                 // global track index of each seat's start cell
+  const STAR_INDEX = [8, 21, 34, 47];                  // extra safe "star" cells
+  const SAFE_CELLS = new Set([...START_INDEX, ...STAR_INDEX]);
+
+  const HOME_COLUMN = [
+    [[7, 1], [7, 2], [7, 3], [7, 4], [7, 5]],
+    [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
+    [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
+    [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]],
+  ];
+
+  const BASE_ORIGIN = [[0, 0], [0, 9], [9, 9], [9, 0]];  // top-left [row, col] of each 6x6 base
+  const BASE_SLOTS = [[2, 2], [2, 4], [4, 2], [4, 4]];   // token slots inside a base (row, col offsets)
+
+  const BASE = -1;
+  const LAST_TRACK_POS = 50;
+  const HOME_ENTRY = 51;
+  const FINISHED = 56;
+  const TOKENS_PER_PLAYER = 4;
+  const GRID = 15;
+
+  /** Centre of the board position (in cell units) for a token. */
+  function cellXY(seat, tokenIdx, pos) {
+    if (pos === BASE) {
+      const [r, c] = BASE_ORIGIN[seat];
+      const [dr, dc] = BASE_SLOTS[tokenIdx];
+      return { x: c + dc, y: r + dr };
+    }
+    if (pos <= LAST_TRACK_POS) {
+      const [r, c] = TRACK[(START_INDEX[seat] + pos) % TRACK_LENGTH];
+      return { x: c + 0.5, y: r + 0.5 };
+    }
+    if (pos < FINISHED) {
+      const [r, c] = HOME_COLUMN[seat][pos - HOME_ENTRY];
+      return { x: c + 0.5, y: r + 0.5 };
+    }
+    const spread = (tokenIdx - 1.5) * 0.28;
+    const d = 0.95;
+    switch (seat) {
+      case 0: return { x: 7.5 - d, y: 7.5 + spread };
+      case 1: return { x: 7.5 + spread, y: 7.5 - d };
+      case 2: return { x: 7.5 + d, y: 7.5 + spread };
+      default: return { x: 7.5 + spread, y: 7.5 + d };
+    }
+  }
+
+  L.Constants = {
+    COLORS, TRACK, TRACK_LENGTH, START_INDEX, STAR_INDEX, SAFE_CELLS, HOME_COLUMN,
+    BASE_ORIGIN, BASE_SLOTS, BASE, LAST_TRACK_POS, HOME_ENTRY, FINISHED,
+    TOKENS_PER_PLAYER, GRID, cellXY,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * dice.js — Dice management.
+ * Produces fair random values 1..6 (crypto RNG when available).
+ * Values are never hard-coded; tests may inject their own values into Engine.roll.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+
+  function randomInt(min, max) {
+    const span = max - min + 1;
+    const c = global.crypto;
+    if (c && typeof c.getRandomValues === 'function') {
+      // Rejection sampling to avoid modulo bias.
+      const buf = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / span) * span;
+      do { c.getRandomValues(buf); } while (buf[0] >= limit);
+      return min + (buf[0] % span);
+    }
+    return min + Math.floor(Math.random() * span);
+  }
+
+  const Dice = {
+    /** A single fair die roll, 1..6. */
+    roll() { return randomInt(1, 6); },
+    randomInt,
+  };
+
+  L.Dice = Dice;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * engine.js — Pure Ludo rules engine (no DOM, no timers, no randomness).
+ *
+ * Sections: players / state management, safe-cell detection, token movement,
+ * capture detection, turn management, winning condition, serialization.
+ *
+ * Flow:  state.phase === 'roll'  --Engine.roll(state, value)-->  'move' (or turn passes)
+ *        state.phase === 'move'  --Engine.move(state, tokenIdx)--> 'roll' (same or next player) or 'over'
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const C = L.Constants;
+
+  const DEFAULT_OPTIONS = Object.freeze({
+    bonusOnCapture: true,     // extra roll after capturing a token
+    bonusOnFinish: true,      // extra roll after bringing a token home
+    threeSixesPenalty: true,  // third consecutive six forfeits the turn
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* Players & state management                                          */
+  /* ------------------------------------------------------------------ */
+
+  /** players: [{ seat:0..3, name, type:'human'|'ai', level:'easy'|'medium'|'hard' }] (2–4 entries) */
+  function createGame(players, options) {
+    if (!Array.isArray(players) || players.length < 2 || players.length > 4) {
+      throw new Error('A game needs 2 to 4 players');
+    }
+    const seen = new Set();
+    players.forEach((p) => {
+      if (!Number.isInteger(p.seat) || p.seat < 0 || p.seat > 3) throw new Error('Invalid seat');
+      if (seen.has(p.seat)) throw new Error('Duplicate seat');
+      seen.add(p.seat);
+    });
+    const ordered = players.slice().sort((a, b) => a.seat - b.seat); // clockwise order
+    return {
+      version: 1,
+      players: ordered.map((p) => ({
+        seat: p.seat,
+        name: p.name || C.COLORS[p.seat].name,
+        type: p.type === 'ai' ? 'ai' : 'human',
+        level: ['easy', 'medium', 'hard'].includes(p.level) ? p.level : 'medium',
+      })),
+      tokens: ordered.map(() => [C.BASE, C.BASE, C.BASE, C.BASE]),
+      turn: 0,
+      phase: 'roll',      // 'roll' | 'move' | 'over'
+      dice: null,
+      moves: [],          // token indices the current player may move
+      sixes: 0,           // consecutive sixes rolled this turn
+      winner: null,       // player index
+      moveCount: 0,
+      options: Object.assign({}, DEFAULT_OPTIONS, options || {}),
+    };
+  }
+
+  function clone(state) { return JSON.parse(JSON.stringify(state)); }
+  function serialize(state) { return JSON.stringify(state); }
+
+  function restore(json) {
+    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    validateState(s);
+    return s;
+  }
+
+  function validateState(s) {
+    const ok = s && Array.isArray(s.players) && s.players.length >= 2 && s.players.length <= 4 &&
+      Array.isArray(s.tokens) && s.tokens.length === s.players.length &&
+      s.tokens.every((row) => Array.isArray(row) && row.length === 4 &&
+        row.every((v) => Number.isInteger(v) && v >= -1 && v <= C.FINISHED)) &&
+      Number.isInteger(s.turn) && s.turn >= 0 && s.turn < s.players.length &&
+      ['roll', 'move', 'over'].includes(s.phase);
+    if (!ok) throw new Error('Invalid saved game');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Safe-cell detection                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function isSafeCell(globalIndex) { return C.SAFE_CELLS.has(globalIndex); }
+
+  /** Global track index (0..51) of a relative position, or null if not on the shared track. */
+  function globalIndex(state, p, pos) {
+    if (pos < 0 || pos > C.LAST_TRACK_POS) return null;
+    return (C.START_INDEX[state.players[p].seat] + pos) % C.TRACK_LENGTH;
+  }
+
+  /** Is a token at relative position `pos` immune from capture? */
+  function isSafePosition(state, p, pos) {
+    if (pos === C.BASE || pos >= C.HOME_ENTRY) return true;
+    return isSafeCell(globalIndex(state, p, pos));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Token movement                                                      */
+  /* ------------------------------------------------------------------ */
+
+  /** Describe what moving token t of player p by `dice` would do. Returns null if illegal. Pure. */
+  function simulateMove(state, p, t, dice) {
+    const from = state.tokens[p][t];
+    let to;
+    if (from === C.FINISHED) return null;
+    if (from === C.BASE) {
+      if (dice !== 6) return null;           // need a six to leave the base
+      to = 0;
+    } else {
+      to = from + dice;
+      if (to > C.FINISHED) return null;      // exact roll needed to finish
+    }
+    const path = [];
+    if (from === C.BASE) path.push(0);
+    else for (let s = from + 1; s <= to; s++) path.push(s);
+
+    return {
+      p, t, from, to, dice, path,
+      captures: findCaptures(state, p, to),
+      leftBase: from === C.BASE,
+      enteredHomeColumn: from < C.HOME_ENTRY && to >= C.HOME_ENTRY && to < C.FINISHED,
+      finished: to === C.FINISHED,
+    };
+  }
+
+  function getLegalMoves(state, p, dice) {
+    const moves = [];
+    for (let t = 0; t < C.TOKENS_PER_PLAYER; t++) {
+      if (simulateMove(state, p, t, dice)) moves.push(t);
+    }
+    return moves;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Capture detection                                                   */
+  /* ------------------------------------------------------------------ */
+
+  /** Opponent tokens that would be captured by player p landing on relative position `to`. */
+  function findCaptures(state, p, to) {
+    if (to < 0 || to > C.LAST_TRACK_POS) return [];
+    const g = globalIndex(state, p, to);
+    if (isSafeCell(g)) return [];            // safe cells protect tokens
+    const caught = [];
+    for (let q = 0; q < state.players.length; q++) {
+      if (q === p) continue;
+      for (let u = 0; u < C.TOKENS_PER_PLAYER; u++) {
+        const pos = state.tokens[q][u];
+        if (pos >= 0 && pos <= C.LAST_TRACK_POS && globalIndex(state, q, pos) === g) {
+          caught.push({ p: q, t: u, from: pos });
+        }
+      }
+    }
+    return caught;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Turn management                                                     */
+  /* ------------------------------------------------------------------ */
+
+  function advanceTurn(state) {
+    state.turn = (state.turn + 1) % state.players.length;
+    state.phase = 'roll';
+    state.moves = [];
+    state.sixes = 0;
+  }
+
+  /**
+   * Apply a dice value for the current player. `value` comes from Dice.roll() (or a test).
+   * Returns { kind: 'moves' | 'no-moves' | 'three-sixes', value, player, moves, extraRoll, nextPlayer }.
+   */
+  function roll(state, value) {
+    if (state.phase !== 'roll') throw new Error('Cannot roll now');
+    if (!Number.isInteger(value) || value < 1 || value > 6) throw new Error('Invalid dice value');
+    const p = state.turn;
+    state.dice = value;
+    state.sixes = value === 6 ? state.sixes + 1 : 0;
+
+    if (value === 6 && state.options.threeSixesPenalty && state.sixes >= 3) {
+      advanceTurn(state);
+      return { kind: 'three-sixes', value, player: p, moves: [], extraRoll: false, nextPlayer: state.turn };
+    }
+
+    const moves = getLegalMoves(state, p, value);
+    state.moves = moves;
+    if (moves.length === 0) {
+      if (value === 6) {                     // a six still earns another roll
+        state.phase = 'roll';
+        return { kind: 'no-moves', value, player: p, moves, extraRoll: true, nextPlayer: p };
+      }
+      advanceTurn(state);
+      return { kind: 'no-moves', value, player: p, moves, extraRoll: false, nextPlayer: state.turn };
+    }
+    state.phase = 'move';
+    return { kind: 'moves', value, player: p, moves: moves.slice(), extraRoll: false, nextPlayer: p };
+  }
+
+  /**
+   * Move token t of the current player using the last dice value.
+   * Throws on illegal moves. Returns the move description plus
+   * { player, captured, won, extraTurn, nextPlayer }.
+   */
+  function move(state, t) {
+    if (state.phase !== 'move') throw new Error('Cannot move now');
+    if (!Number.isInteger(t) || !state.moves.includes(t)) throw new Error('Illegal move');
+    const p = state.turn;
+    const sim = simulateMove(state, p, t, state.dice);
+    if (!sim) throw new Error('Illegal move');
+
+    state.tokens[p][t] = sim.to;
+    sim.captures.forEach((c) => { state.tokens[c.p][c.t] = C.BASE; });
+    state.moveCount++;
+    state.moves = [];
+
+    const won = checkWinner(state, p);
+    let extraTurn = false;
+    if (won) {
+      state.winner = p;
+      state.phase = 'over';
+    } else {
+      extraTurn = state.dice === 6 ||
+        (sim.captures.length > 0 && state.options.bonusOnCapture) ||
+        (sim.finished && state.options.bonusOnFinish);
+      if (extraTurn) state.phase = 'roll';    // same player rolls again (sixes count is kept)
+      else advanceTurn(state);
+    }
+    return Object.assign({}, sim, {
+      player: p, captured: sim.captures, won, extraTurn, nextPlayer: state.turn,
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Winning condition                                                   */
+  /* ------------------------------------------------------------------ */
+
+  function checkWinner(state, p) {
+    return state.tokens[p].every((pos) => pos === C.FINISHED);
+  }
+
+  function tokensHome(state, p) {
+    return state.tokens[p].filter((pos) => pos === C.FINISHED).length;
+  }
+
+  L.Engine = {
+    DEFAULT_OPTIONS, createGame, clone, serialize, restore, validateState,
+    isSafeCell, isSafePosition, globalIndex, simulateMove, getLegalMoves,
+    findCaptures, advanceTurn, roll, move, checkWinner, tokensHome,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * ai.js — Computer opponents.
+ * The AI only ever chooses among state.moves (the legal moves the engine already computed),
+ * so it follows exactly the same rules as a human player.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const C = L.Constants;
+  const E = L.Engine;
+
+  /** How many opponent tokens could land on `pos` (of player p) with a roll of 1..6. */
+  function danger(state, p, pos) {
+    if (E.isSafePosition(state, p, pos)) return 0;
+    const g = E.globalIndex(state, p, pos);
+    let n = 0;
+    for (let q = 0; q < state.players.length; q++) {
+      if (q === p) continue;
+      for (let u = 0; u < C.TOKENS_PER_PLAYER; u++) {
+        const op = state.tokens[q][u];
+        if (op < 0 || op > C.LAST_TRACK_POS) continue;
+        const og = E.globalIndex(state, q, op);
+        const dist = (g - og + C.TRACK_LENGTH) % C.TRACK_LENGTH;
+        if (dist >= 1 && dist <= 6 && op + dist <= C.LAST_TRACK_POS) n++;
+      }
+    }
+    return n;
+  }
+
+  function scoreMove(state, sim, level, rng) {
+    const p = sim.p;
+    let s = 0;
+    const capturedProgress = sim.captures.reduce((a, c) => a + c.from, 0);
+
+    if (level === 'medium') {
+      if (sim.finished) s += 60;
+      if (sim.captures.length) s += 80 + sim.captures.length * 10;
+      if (sim.leftBase) s += 35;
+      if (sim.enteredHomeColumn) s += 25;
+      if (E.isSafePosition(state, p, sim.to) && sim.to !== C.FINISHED) s += 15;
+      s += sim.to * 0.2 + rng() * 8;
+      return s;
+    }
+
+    // hard: full evaluation of captures, safety, progress and finishing
+    if (sim.finished) s += 100;
+    if (sim.captures.length) s += 85 * sim.captures.length + capturedProgress * 0.9;
+    if (sim.leftBase) {
+      const out = state.tokens[p].filter((x) => x >= 0 && x < C.FINISHED).length;
+      s += out === 0 ? 70 : 40;
+    }
+    if (sim.enteredHomeColumn) s += 40;
+    const before = sim.from === C.BASE ? 0 : danger(state, p, sim.from);
+    const after = danger(state, p, sim.to);
+    s += (before - after) * 28;               // escaping or running into danger
+    if (E.isSafePosition(state, p, sim.to) && sim.to !== C.FINISHED) s += 14;
+    s += (sim.to - Math.max(sim.from, 0)) * 0.8 + sim.to * 0.15;
+    // prefer to finish tokens that are close to home rather than leave them stranded
+    if (sim.to >= C.HOME_ENTRY) s += 6;
+    s += rng() * 0.5;                         // tie-breaker only
+    return s;
+  }
+
+  /** Choose a token index from state.moves for the current player. */
+  function chooseMove(state, rng) {
+    rng = rng || Math.random;
+    const p = state.turn;
+    const moves = state.moves;
+    if (!moves.length) throw new Error('No legal moves to choose from');
+    if (moves.length === 1) return moves[0];
+    const level = state.players[p].level;
+    const sims = moves.map((t) => E.simulateMove(state, p, t, state.dice));
+
+    if (level === 'easy') {
+      // mostly random; occasionally takes an obvious capture
+      if (rng() < 0.2) {
+        const cap = sims.find((s) => s.captures.length);
+        if (cap) return cap.t;
+      }
+      return moves[Math.floor(rng() * moves.length)];
+    }
+    let best = null;
+    let bestScore = -Infinity;
+    sims.forEach((sim) => {
+      const sc = scoreMove(state, sim, level, rng);
+      if (sc > bestScore) { bestScore = sc; best = sim; }
+    });
+    return best.t;
+  }
+
+  L.AI = { chooseMove, danger };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * storage.js — LocalStorage wrapper for settings and saved game progress.
+ * Every call is wrapped in try/catch so the game still works if storage is blocked.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const SETTINGS_KEY = 'ludo.settings.v1';
+  const GAME_KEY = 'ludo.game.v1';
+
+  function read(key) {
+    try { const raw = global.localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function write(key, value) {
+    try { global.localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+  function remove(key) { try { global.localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+
+  L.Storage = {
+    loadSettings: () => read(SETTINGS_KEY),
+    saveSettings: (s) => write(SETTINGS_KEY, s),
+    loadGame: () => read(GAME_KEY),
+    saveGame: (g) => write(GAME_KEY, g),
+    clearGame: () => remove(GAME_KEY),
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * sound.js — Sound management. All effects are synthesised with the Web Audio API
+ * (no audio files needed). Audio starts only after a user gesture, as browsers require.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+
+  class SoundManager {
+    constructor(enabled) {
+      this.enabled = enabled !== false;
+      this.ctx = null;
+    }
+
+    setEnabled(on) { this.enabled = !!on; if (on) this.click(); }
+
+    _ensure() {
+      if (!this.enabled) return null;
+      try {
+        if (!this.ctx) {
+          const AC = global.AudioContext || global.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      } catch (e) { return null; }
+    }
+
+    _tone(freq, dur, type, vol, delay, slideTo) {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    click() { this._tone(720, 0.06, 'triangle', 0.12); }
+    roll() { for (let i = 0; i < 7; i++) this._tone(300 + Math.random() * 500, 0.05, 'square', 0.06, i * 0.08); }
+    step() { this._tone(520, 0.07, 'sine', 0.13); }
+    capture() { this._tone(520, 0.35, 'sawtooth', 0.14, 0, 90); }
+    finish() { this._tone(660, 0.1, 'triangle', 0.15); this._tone(990, 0.18, 'triangle', 0.15, 0.1); }
+    error() { this._tone(160, 0.15, 'square', 0.1); }
+    win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this._tone(f, 0.22, 'triangle', 0.16, i * 0.14)); }
+  }
+
+  L.SoundManager = SoundManager;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * board.js — Board rendering. Builds the 15x15 board and positions token elements.
+ * Pure view code: it never decides rules, it just draws positions it is given.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const C = L.Constants;
+  const pct = (n) => (n / C.GRID * 100).toFixed(4) + '%';
+
+  class Board {
+    constructor(root) {
+      this.root = root;
+      this.tokenEls = [];
+      this.players = [];
+      this.onTokenClick = null;
+      this.targetEl = null;
+      this._build();
+    }
+
+    _box(cls, r, c, h, w) {
+      const d = document.createElement('div');
+      d.className = cls;
+      d.style.left = pct(c); d.style.top = pct(r);
+      d.style.width = pct(w); d.style.height = pct(h);
+      this.root.appendChild(d);
+      return d;
+    }
+
+    _build() {
+      this.root.innerHTML = '';
+      this.root.classList.add('board');
+      // coloured bases
+      C.BASE_ORIGIN.forEach(([r, c], seat) => {
+        const base = this._box(`base c-${C.COLORS[seat].id}`, r, c, 6, 6);
+        base.dataset.seat = seat;
+        const inner = document.createElement('div');
+        inner.className = 'base-inner';
+        base.appendChild(inner);
+        C.BASE_SLOTS.forEach(([dr, dc]) => {
+          const slot = document.createElement('i');
+          slot.className = 'slot';
+          slot.style.left = ((dc - 0.5) / 6 * 100) + '%';
+          slot.style.top = ((dr - 0.5) / 6 * 100) + '%';
+          base.appendChild(slot);
+        });
+      });
+      // shared track cells
+      C.TRACK.forEach(([r, c], i) => {
+        const cell = this._box('cell track', r, c, 1, 1);
+        const startSeat = C.START_INDEX.indexOf(i);
+        if (startSeat >= 0) cell.classList.add('start', 'c-' + C.COLORS[startSeat].id);
+        else if (C.STAR_INDEX.includes(i)) cell.classList.add('star');
+        if (startSeat >= 0) cell.dataset.dir = ['r', 'd', 'l', 'u'][startSeat];
+      });
+      // home columns
+      C.HOME_COLUMN.forEach((cells, seat) => cells.forEach(([r, c]) => {
+        this._box(`cell home c-${C.COLORS[seat].id}`, r, c, 1, 1);
+      }));
+      // centre finishing area
+      const centre = this._box('centre', 6, 6, 3, 3);
+      ['red', 'green', 'yellow', 'blue'].forEach((id) => {
+        const t = document.createElement('i');
+        t.className = 'tri t-' + id;
+        centre.appendChild(t);
+      });
+    }
+
+    /** Create token elements for the given players (state.players). */
+    setPlayers(players) {
+      this.players = players;
+      this.tokenEls.flat().forEach((el) => el.remove());
+      this.tokenEls = players.map((pl, p) => {
+        const row = [];
+        for (let t = 0; t < C.TOKENS_PER_PLAYER; t++) {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = `token c-${C.COLORS[pl.seat].id}`;
+          el.setAttribute('aria-label', `${pl.name} token ${t + 1}`);
+          el.addEventListener('click', () => this.onTokenClick && this.onTokenClick(p, t));
+          el.addEventListener('mouseenter', () => this.onTokenHover && this.onTokenHover(p, t, true));
+          el.addEventListener('mouseleave', () => this.onTokenHover && this.onTokenHover(p, t, false));
+          el.addEventListener('focus', () => this.onTokenHover && this.onTokenHover(p, t, true));
+          el.addEventListener('blur', () => this.onTokenHover && this.onTokenHover(p, t, false));
+          this.root.appendChild(el);
+          row.push(el);
+        }
+        return row;
+      });
+      const active = new Set(players.map((p) => p.seat));
+      this.root.querySelectorAll('.base').forEach((b) => {
+        b.classList.toggle('inactive', !active.has(Number(b.dataset.seat)));
+        b.classList.remove('turn');
+      });
+      this.clearTarget();
+    }
+
+    /** Position every token from `view` (array per player of 4 relative positions). */
+    layout(view, lift) {
+      const entries = [];
+      const groups = new Map();
+      this.players.forEach((pl, p) => {
+        for (let t = 0; t < C.TOKENS_PER_PLAYER; t++) {
+          const pos = view[p][t];
+          const xy = C.cellXY(pl.seat, t, pos);
+          const e = { p, t, pos, x: xy.x, y: xy.y, dx: 0, dy: 0, s: 1 };
+          entries.push(e);
+          if (pos >= 0 && pos < C.FINISHED) {
+            const key = xy.x + ',' + xy.y;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(e);
+          }
+          if (pos === C.FINISHED) e.s = 0.6;
+        }
+      });
+      groups.forEach((list) => {
+        const n = list.length;
+        if (n < 2) return;
+        list.forEach((e, i) => {
+          e.s = n === 2 ? 0.74 : n === 3 ? 0.64 : 0.56;
+          if (n === 2) { e.dx = (i ? 1 : -1) * 0.2; }
+          else {
+            const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+            e.dx = Math.cos(a) * 0.22; e.dy = Math.sin(a) * 0.22;
+          }
+        });
+      });
+      entries.forEach((e) => {
+        const el = this.tokenEls[e.p][e.t];
+        el.style.left = pct(e.x + e.dx);
+        el.style.top = pct(e.y + e.dy);
+        el.style.setProperty('--s', e.s);
+        const isLift = lift && lift.p === e.p && lift.t === e.t;
+        el.style.zIndex = isLift ? 30 : e.pos >= 0 ? 10 : 5;
+        el.classList.toggle('lifted', !!isLift);
+        el.classList.toggle('home', e.pos === C.FINISHED);
+      });
+    }
+
+    /** Make the given tokens of player p glow and clickable. */
+    setMovable(p, tokens) {
+      this.clearMovable();
+      tokens.forEach((t) => {
+        const el = this.tokenEls[p][t];
+        el.classList.add('movable');
+      });
+    }
+
+    clearMovable() {
+      this.tokenEls.flat().forEach((el) => el.classList.remove('movable'));
+      this.clearTarget();
+    }
+
+    /** Preview marker where a token would land. */
+    showTarget(seat, tokenIdx, pos) {
+      this.clearTarget();
+      const xy = C.cellXY(seat, tokenIdx, pos);
+      const m = document.createElement('div');
+      m.className = `target c-${C.COLORS[seat].id}`;
+      m.style.left = pct(xy.x); m.style.top = pct(xy.y);
+      this.root.appendChild(m);
+      this.targetEl = m;
+    }
+
+    clearTarget() {
+      if (this.targetEl) { this.targetEl.remove(); this.targetEl = null; }
+    }
+
+    setActiveSeat(seat) {
+      this.root.querySelectorAll('.base').forEach((b) => b.classList.toggle('turn', Number(b.dataset.seat) === seat));
+    }
+
+    shake(p, t) {
+      const el = this.tokenEls[p][t];
+      el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    }
+  }
+
+  L.Board = Board;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * ui.js — Interface components: main menu, dice view, player cards, status/log, modals.
+ * Contains no game rules; it renders what the controller (game.js) tells it to.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const C = L.Constants;
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  const SEATS_BY_COUNT = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+  const LEVEL_HINTS = {
+    easy: 'Easy: mostly random legal moves — good for beginners.',
+    medium: 'Medium: prioritises captures, safe squares and bringing tokens out.',
+    hard: 'Hard: evaluates captures, safety, danger, progress and finishing moves.',
+  };
+  const DEFAULT_NAME = /^(Player \d|\w+ CPU)$/;
+  const defaultName = (seat, type) => (type === 'ai' ? C.COLORS[seat].name + ' CPU' : 'Player ' + (seat + 1));
+
+  function defaultSettings() {
+    return {
+      mode: 'computer', count: 2, level: 'medium',
+      seats: [0, 1, 2, 3].map((s) => ({ type: s === 0 ? 'human' : 'ai', name: defaultName(s, s === 0 ? 'human' : 'ai') })),
+      options: { bonusOnCapture: true, bonusOnFinish: true, threeSixesPenalty: true },
+      autoMove: true, fast: false, sound: true,
+    };
+  }
+
+  /** Merge saved settings over defaults, ignoring anything malformed. */
+  function sanitizeSettings(saved) {
+    const d = defaultSettings();
+    if (!saved || typeof saved !== 'object') return d;
+    if (['local', 'computer'].includes(saved.mode)) d.mode = saved.mode;
+    if ([2, 3, 4].includes(saved.count)) d.count = saved.count;
+    if (['easy', 'medium', 'hard'].includes(saved.level)) d.level = saved.level;
+    if (Array.isArray(saved.seats)) {
+      saved.seats.slice(0, 4).forEach((s, i) => {
+        if (!s) return;
+        if (['human', 'ai'].includes(s.type)) d.seats[i].type = s.type;
+        if (typeof s.name === 'string' && s.name.trim()) d.seats[i].name = s.name.slice(0, 14);
+      });
+    }
+    if (saved.options) Object.keys(d.options).forEach((k) => { if (typeof saved.options[k] === 'boolean') d.options[k] = saved.options[k]; });
+    ['autoMove', 'fast', 'sound'].forEach((k) => { if (typeof saved[k] === 'boolean') d[k] = saved[k]; });
+    return d;
+  }
+
+  /** Turn menu settings into the player list for Engine.createGame. */
+  function buildPlayers(settings) {
+    return SEATS_BY_COUNT[settings.count].map((seat) => {
+      const s = settings.seats[seat];
+      return {
+        seat,
+        type: s.type,
+        level: settings.level,
+        name: (s.name || '').trim() || defaultName(seat, s.type),
+      };
+    });
+  }
+
+  /* ----------------------------- Main menu ----------------------------- */
+  class Menu {
+    constructor(settings, handlers) {
+      this.s = settings;
+      this.h = handlers;
+      this._bind();
+      this.render();
+    }
+
+    _bind() {
+      $$('#mode-grid .mode:not(.disabled)').forEach((b) => b.addEventListener('click', () => {
+        this.s.mode = b.dataset.mode;
+        // presets: local = everyone human; computer = first seat human, rest AI
+        this.s.seats.forEach((seat, i) => {
+          const type = this.s.mode === 'local' ? 'human' : (i === 0 ? 'human' : 'ai');
+          this._setType(i, type);
+        });
+        this.h.click(); this.changed();
+      }));
+      $$('#count-seg button').forEach((b) => b.addEventListener('click', () => {
+        this.s.count = Number(b.dataset.count); this.h.click(); this.changed();
+      }));
+      $$('#level-seg button').forEach((b) => b.addEventListener('click', () => {
+        this.s.level = b.dataset.level; this.h.click(); this.changed();
+      }));
+      const opt = (id, get, set) => {
+        const el = $(id);
+        el.addEventListener('change', () => { set(el.checked); this.changed(); });
+      };
+      opt('#opt-capture', null, (v) => { this.s.options.bonusOnCapture = v; });
+      opt('#opt-finish', null, (v) => { this.s.options.bonusOnFinish = v; });
+      opt('#opt-sixes', null, (v) => { this.s.options.threeSixesPenalty = v; });
+      opt('#opt-auto', null, (v) => { this.s.autoMove = v; });
+      opt('#opt-fast', null, (v) => { this.s.fast = v; });
+      $('#btn-new').addEventListener('click', () => { this.h.click(); this.h.start(); });
+      $('#btn-resume').addEventListener('click', () => { this.h.click(); this.h.resume(); });
+      $('#btn-rules-menu').addEventListener('click', () => { this.h.click(); this.h.rules(); });
+      $('#btn-sound-menu').addEventListener('click', () => this.h.toggleSound());
+    }
+
+    _setType(i, type) {
+      const seat = this.s.seats[i];
+      if (seat.type !== type && DEFAULT_NAME.test(seat.name)) seat.name = defaultName(i, type);
+      seat.type = type;
+    }
+
+    changed() { this.render(); this.h.save(); }
+
+    render() {
+      const s = this.s;
+      $$('#mode-grid .mode').forEach((b) => {
+        const on = b.dataset.mode === s.mode;
+        b.classList.toggle('selected', on); b.setAttribute('aria-checked', on);
+      });
+      $$('#count-seg button').forEach((b) => {
+        const on = Number(b.dataset.count) === s.count;
+        b.classList.toggle('selected', on); b.setAttribute('aria-checked', on);
+      });
+      $$('#level-seg button').forEach((b) => {
+        const on = b.dataset.level === s.level;
+        b.classList.toggle('selected', on); b.setAttribute('aria-checked', on);
+      });
+      $('#level-hint').textContent = LEVEL_HINTS[s.level];
+      $('#opt-capture').checked = s.options.bonusOnCapture;
+      $('#opt-finish').checked = s.options.bonusOnFinish;
+      $('#opt-sixes').checked = s.options.threeSixesPenalty;
+      $('#opt-auto').checked = s.autoMove;
+      $('#opt-fast').checked = s.fast;
+
+      // seat rows (only seats used by the chosen player count)
+      const list = $('#seat-list');
+      const active = SEATS_BY_COUNT[s.count];
+      // keep focus if the user is typing in a name box
+      const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.seatName;
+      if (!list.dataset.count || list.dataset.count !== String(s.count) || list.dataset.rendered !== '1') {
+        list.innerHTML = '';
+        active.forEach((seat) => {
+          const row = document.createElement('div');
+          row.className = 'seat-row c-' + C.COLORS[seat].id;
+          row.dataset.seat = seat;
+          row.innerHTML = `<span class="swatch" aria-hidden="true"></span>
+            <label class="sr-only" for="name-${seat}">${C.COLORS[seat].name} player name</label>
+            <input id="name-${seat}" data-seat-name="${seat}" maxlength="14" autocomplete="off" spellcheck="false">
+            <select data-seat-type="${seat}" aria-label="${C.COLORS[seat].name} player type">
+              <option value="human">Human</option><option value="ai">Computer</option></select>`;
+          list.appendChild(row);
+          const input = $('input', row), select = $('select', row);
+          input.addEventListener('input', () => { this.s.seats[seat].name = input.value; this.h.save(); });
+          input.addEventListener('blur', () => {
+            if (!input.value.trim()) { this.s.seats[seat].name = defaultName(seat, this.s.seats[seat].type); input.value = this.s.seats[seat].name; this.h.save(); }
+          });
+          select.addEventListener('change', () => { this._setType(seat, select.value); this.h.click(); this.changed(); });
+        });
+        list.dataset.count = String(s.count);
+        list.dataset.rendered = '1';
+      }
+      active.forEach((seat) => {
+        const input = $(`[data-seat-name="${seat}"]`);
+        const select = $(`[data-seat-type="${seat}"]`);
+        if (document.activeElement !== input) input.value = s.seats[seat].name;
+        select.value = s.seats[seat].type;
+      });
+      void focused;
+      const anyAI = active.some((seat) => s.seats[seat].type === 'ai');
+      $('#level-group').hidden = !anyAI;
+      this.renderSound(s.sound);
+    }
+
+    renderSound(on) {
+      const b = $('#btn-sound-menu');
+      b.textContent = on ? '🔊 Sound: On' : '🔇 Sound: Off';
+      b.setAttribute('aria-pressed', on);
+    }
+
+    setResumeVisible(v) { $('#btn-resume').hidden = !v; }
+  }
+
+  /* ------------------------------ Dice view ----------------------------- */
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+  class DiceView {
+    constructor(el, rollBtn) {
+      this.el = el; this.btn = rollBtn;
+      this.el.innerHTML = '<span class="face"></span>';
+      this.face = $('.face', this.el);
+      for (let i = 0; i < 9; i++) this.face.appendChild(document.createElement('i'));
+      this.rolling = false;
+      this.setFace(null);
+    }
+
+    setFace(n) {
+      this.value = n;
+      const pips = this.face.children;
+      for (let i = 0; i < 9; i++) pips[i].classList.toggle('on', !!n && PIPS[n].includes(i));
+      this.el.dataset.value = n || '';
+      this.el.setAttribute('aria-label', n ? `Dice shows ${n}. Roll the dice` : 'Roll the dice');
+    }
+
+    setEnabled(on) {
+      this.el.disabled = !on || this.rolling;
+      this.btn.disabled = !on || this.rolling;
+      this.el.classList.toggle('ready', on && !this.rolling);
+    }
+
+    setSeat(seat) { this.el.dataset.seat = C.COLORS[seat].id; }
+
+    /** Animated roll that lands on `final`. Resolves when the animation ends. */
+    animate(final, speed) {
+      this.rolling = true;
+      this.setEnabled(false);
+      this.el.classList.add('rolling');
+      const total = Math.max(60, 750 * speed);
+      const tick = Math.max(20, 70 * speed);
+      return new Promise((resolve) => {
+        const start = Date.now();
+        const timer = setInterval(() => {
+          if (Date.now() - start >= total) {
+            clearInterval(timer);
+            this.rolling = false;
+            this.el.classList.remove('rolling');
+            this.setFace(final);
+            this.el.classList.add('landed');
+            setTimeout(() => this.el.classList.remove('landed'), 400);
+            resolve();
+          } else {
+            this.setFace(1 + Math.floor(Math.random() * 6)); // visual shuffle only
+          }
+        }, tick);
+      });
+    }
+  }
+
+  /* ------------------------ Panels, modals, messages --------------------- */
+  const UI = {
+    SEATS_BY_COUNT, defaultSettings, sanitizeSettings, buildPlayers, Menu, DiceView,
+
+    showScreen(id) {
+      $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+      global.scrollTo(0, 0);
+    },
+
+    renderPlayers(state) {
+      const box = $('#players');
+      box.innerHTML = '';
+      state.players.forEach((pl, p) => {
+        const col = C.COLORS[pl.seat];
+        const home = state.tokens[p].filter((x) => x === C.FINISHED).length;
+        const inBase = state.tokens[p].filter((x) => x === C.BASE).length;
+        const card = document.createElement('div');
+        card.className = `pcard c-${col.id}` + (state.turn === p && state.phase !== 'over' ? ' active' : '');
+        card.dataset.player = p;
+        const pips = [0, 1, 2, 3].map((i) => `<i class="${i < home ? 'on' : ''}"></i>`).join('');
+        card.innerHTML = `<span class="swatch"></span>
+          <div class="pinfo"><b></b><small>${pl.type === 'ai' ? 'Computer · ' + pl.level : 'Human'}</small></div>
+          <div class="pprog" title="${home} of 4 tokens home, ${inBase} in base">${pips}</div>`;
+        $('b', card).textContent = pl.name;
+        box.appendChild(card);
+      });
+    },
+
+    setStatus(text, seat) {
+      const el = $('#status');
+      el.textContent = text;
+      el.className = 'status' + (seat != null ? ' c-' + C.COLORS[seat].id : '');
+    },
+
+    clearLog() { $('#log').innerHTML = ''; },
+
+    log(text, seat) {
+      const ul = $('#log');
+      const li = document.createElement('li');
+      li.textContent = text;
+      if (seat != null) li.className = 'c-' + C.COLORS[seat].id;
+      ul.prepend(li);
+      while (ul.children.length > 6) ul.lastChild.remove();
+    },
+
+    showModal(id) { const m = $('#' + id); m.hidden = false; const b = $('.btn.primary', m); if (b) b.focus(); },
+    hideModal(id) { $('#' + id).hidden = true; },
+
+    confirm(message) {
+      return new Promise((resolve) => {
+        $('#confirm-text').textContent = message;
+        const yes = $('#confirm-yes'), no = $('#confirm-no');
+        const done = (v) => { UI.hideModal('confirm-modal'); yes.onclick = no.onclick = null; resolve(v); };
+        yes.onclick = () => done(true);
+        no.onclick = () => done(false);
+        UI.showModal('confirm-modal');
+        no.focus();
+      });
+    },
+
+    showWinner(player, moves) {
+      const col = C.COLORS[player.seat];
+      $('#win-title').textContent = `${player.name} wins!`;
+      $('#win-text').textContent = `${col.name} brought all four tokens home after ${moves} moves.`;
+      $('#win-modal .trophy').style.filter = `drop-shadow(0 0 14px ${col.hex})`;
+      UI.showModal('win-modal');
+      UI.confetti();
+    },
+
+    confetti() {
+      const box = $('#confetti');
+      box.innerHTML = '';
+      const colors = C.COLORS.map((c) => c.hex).concat(['#ffffff']);
+      for (let i = 0; i < 70; i++) {
+        const p = document.createElement('i');
+        p.style.left = Math.random() * 100 + '%';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDelay = Math.random() * 0.8 + 's';
+        p.style.animationDuration = 2.2 + Math.random() * 2 + 's';
+        p.style.transform = `rotate(${Math.random() * 360}deg)`;
+        box.appendChild(p);
+      }
+      setTimeout(() => { box.innerHTML = ''; }, 5500);
+    },
+
+    setPaused(on) {
+      $('#pause-overlay').hidden = !on;
+      $('#btn-pause').innerHTML = on ? '▶ <span>Resume</span>' : '⏸ <span>Pause</span>';
+    },
+
+    setSoundIcon(on) {
+      const b = $('#btn-sound');
+      b.textContent = on ? '🔊' : '🔇';
+      b.setAttribute('aria-pressed', on);
+      b.title = on ? 'Sound on' : 'Sound off';
+    },
+  };
+
+  L.UI = UI;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * game.js — Game controller. Connects the rules engine, AI, dice, board, UI, sound and storage.
+ * Owns the turn loop and animations; all rule decisions are delegated to Ludo.Engine.
+ */
+(function (global) {
+  'use strict';
+  const L = (global.Ludo = global.Ludo || {});
+  const C = L.Constants;
+  const E = L.Engine;
+
+  class GameController {
+    constructor({ board, dice, sound, storage, ui }) {
+      Object.assign(this, { board, dice, sound, storage, ui });
+      this.state = null;
+      this.view = null;          // token positions currently shown on screen (differs from state mid-animation)
+      this.id = 0;               // incremented on every (re)start so stale async work can bail out
+      this.busy = false;
+      this.paused = false;
+      this._waiters = [];
+      this.speed = 1;
+      this.autoMove = true;
+      this.hasGame = false;
+      this.board.onTokenClick = (p, t) => this.onTokenClick(p, t);
+      this.board.onTokenHover = (p, t, on) => this.onTokenHover(p, t, on);
+      this.dice.el.addEventListener('click', () => this.humanRoll());
+      this.dice.btn.addEventListener('click', () => this.humanRoll());
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && this.hasGame && !e.repeat && !isTyping(e.target) && !modalOpen()) {
+          e.preventDefault(); this.humanRoll();
+        }
+      });
+    }
+
+    /* ------------------------------ lifecycle ------------------------------ */
+
+    start(players, options, opts) {
+      this._begin(E.createGame(players, options), opts);
+      this.ui.clearLog();
+      this.ui.log('Game started — good luck!');
+    }
+
+    resume(savedState, opts) {
+      this._begin(E.restore(savedState), opts);
+      this.ui.clearLog();
+      this.ui.log('Saved game resumed');
+    }
+
+    _begin(state, opts) {
+      this.id++;
+      this.busy = false;
+      this.setPaused(false);
+      this.speed = opts && opts.speed != null ? opts.speed : 1;
+      this.autoMove = !opts || opts.autoMove !== false;
+      this.state = state;
+      this.hasGame = true;
+      this.view = state.tokens.map((r) => r.slice());
+      this.board.setPlayers(state.players);
+      this.board.layout(this.view);
+      this.board.clearMovable();
+      this.dice.setFace(state.dice);
+      this.ui.hideModal('win-modal');
+      this.ui.renderPlayers(state);
+      this.ui.showScreen('game');
+      this.beginTurn();
+    }
+
+    restart() {
+      if (!this.state) return;
+      const players = this.state.players.map((p) => ({ seat: p.seat, name: p.name, type: p.type, level: p.level }));
+      this.start(players, this.state.options, { speed: this.speed, autoMove: this.autoMove });
+    }
+
+    /** Leave the game screen (the game stays saved for resuming). */
+    stop() {
+      this.id++;
+      this.busy = false;
+      this.hasGame = false;
+      this.setPaused(false);
+    }
+
+    save() {
+      if (this.state && this.state.phase !== 'over') this.storage.saveGame({ state: this.state });
+    }
+
+    /* ------------------------------ pause / sleep ------------------------------ */
+
+    setPaused(on) {
+      this.paused = on;
+      this.ui.setPaused(on);
+      if (!on) { const w = this._waiters; this._waiters = []; w.forEach((r) => r()); }
+    }
+
+    togglePause() {
+      if (!this.hasGame || this.state.phase === 'over') return;
+      this.setPaused(!this.paused);
+    }
+
+    async sleep(ms) {
+      await new Promise((r) => setTimeout(r, ms * this.speed));
+      while (this.paused) await new Promise((r) => this._waiters.push(r));
+    }
+
+    /* ------------------------------ turn loop ------------------------------ */
+
+    get current() { return this.state.players[this.state.turn]; }
+
+    async beginTurn() {
+      const id = this.id;
+      const s = this.state;
+      if (s.phase === 'over') return;
+      const pl = this.current;
+      this.ui.renderPlayers(s);
+      this.board.setActiveSeat(pl.seat);
+      this.dice.setSeat(pl.seat);
+      this.dice.setEnabled(false);
+      if (s.phase === 'move') return this.promptMove();     // resumed mid-turn
+      if (pl.type === 'ai') {
+        this.ui.setStatus(`${pl.name} is rolling…`, pl.seat);
+        await this.sleep(650);
+        if (id !== this.id) return;
+        this.doRoll();
+      } else {
+        const again = s.sixes > 0;
+        this.ui.setStatus(`${pl.name}, ${again ? 'roll again!' : 'roll the dice!'}`, pl.seat);
+        this.dice.setEnabled(true);
+      }
+    }
+
+    humanRoll() {
+      const s = this.state;
+      if (!this.hasGame || this.busy || this.paused || s.phase !== 'roll' || this.current.type !== 'human') return;
+      this.doRoll();
+    }
+
+    async doRoll() {
+      const id = this.id;
+      const s = this.state;
+      if (this.busy || s.phase !== 'roll') return;
+      this.busy = true;
+      const pl = this.current;
+      this.dice.setEnabled(false);
+      const value = L.Dice.roll();
+      this.sound.roll();
+      await this.dice.animate(value, this.speed);
+      if (id !== this.id) return;
+      await this.sleep(0);
+      if (id !== this.id) return;
+
+      const res = E.roll(s, value);
+      this.ui.log(`${pl.name} rolled a ${value}`, pl.seat);
+      this.save();
+
+      if (res.kind === 'three-sixes') {
+        this.ui.setStatus(`Three sixes in a row — ${pl.name} loses the turn!`, pl.seat);
+        this.ui.log(`${pl.name} rolled three sixes: turn forfeited`, pl.seat);
+        this.sound.error();
+        await this.sleep(1300);
+        if (id !== this.id) return;
+        this.busy = false;
+        return this.beginTurn();
+      }
+      if (res.kind === 'no-moves') {
+        this.ui.setStatus(res.extraRoll
+          ? `${pl.name} rolled a 6 but cannot move — roll again!`
+          : `${pl.name} rolled ${value} — no possible move.`, pl.seat);
+        await this.sleep(1100);
+        if (id !== this.id) return;
+        this.busy = false;
+        return this.beginTurn();
+      }
+      this.busy = false;
+      this.promptMove();
+    }
+
+    async promptMove() {
+      const id = this.id;
+      const s = this.state;
+      const pl = this.current;
+      const p = s.turn;
+      this.board.setMovable(p, s.moves);
+      this.dice.setEnabled(false);
+      if (pl.type === 'ai') {
+        this.ui.setStatus(`${pl.name} rolled ${s.dice} and is choosing…`, pl.seat);
+        await this.sleep(700);
+        if (id !== this.id) return;
+        const t = L.AI.chooseMove(s, Math.random);
+        return this.doMove(t);
+      }
+      // humans: if every legal move is equivalent (same starting spot) the choice is meaningless -> auto-move
+      const distinct = new Set(s.moves.map((t) => s.tokens[p][t]));
+      if (this.autoMove && distinct.size === 1) {
+        this.ui.setStatus(`${pl.name} rolled ${s.dice} — moving…`, pl.seat);
+        await this.sleep(450);
+        if (id !== this.id) return;
+        return this.doMove(s.moves[0]);
+      }
+      this.ui.setStatus(`${pl.name} rolled ${s.dice} — tap a glowing token to move it.`, pl.seat);
+    }
+
+    onTokenHover(p, t, on) {
+      const s = this.state;
+      if (!s || this.busy || this.paused || p !== s.turn || s.phase !== 'move' || !s.moves.includes(t)) {
+        if (!on) this.board.clearTarget();
+        return;
+      }
+      if (!on) return this.board.clearTarget();
+      const sim = E.simulateMove(s, p, t, s.dice);
+      if (sim) this.board.showTarget(s.players[p].seat, t, sim.to);
+    }
+
+    onTokenClick(p, t) {
+      const s = this.state;
+      if (!this.hasGame || this.busy || this.paused || s.phase !== 'move') return;
+      if (this.current.type !== 'human') return;
+      if (p !== s.turn) {
+        this.sound.error();
+        this.ui.setStatus(`It's ${this.current.name}'s turn — move one of your own tokens.`, this.current.seat);
+        return;
+      }
+      if (!s.moves.includes(t)) {
+        this.sound.error();
+        this.board.shake(p, t);
+        const pos = s.tokens[p][t];
+        const why = pos === C.BASE ? 'You need a 6 to leave the base.'
+          : pos === C.FINISHED ? 'That token is already home.'
+          : `That token needs an exact roll (${C.FINISHED - pos} or less) to go home.`;
+        this.ui.setStatus(`Can't move that token. ${why}`, this.current.seat);
+        return;
+      }
+      this.sound.click();
+      this.doMove(t);
+    }
+
+    async doMove(t) {
+      const id = this.id;
+      const s = this.state;
+      if (this.busy || s.phase !== 'move') return;
+      this.busy = true;
+      this.board.clearMovable();
+      const p = s.turn;
+      const pl = s.players[p];
+      let res;
+      try { res = E.move(s, t); }
+      catch (err) { this.busy = false; this.sound.error(); return this.promptMove(); }
+
+      // animate step by step along the path
+      for (const pos of res.path) {
+        this.view[p][t] = pos;
+        this.board.layout(this.view, { p, t });
+        this.sound.step();
+        await this.sleep(165);
+        if (id !== this.id) return;
+      }
+      this.board.layout(this.view);
+
+      if (res.captured.length) {
+        this.sound.capture();
+        res.captured.forEach((c) => {
+          this.view[c.p][c.t] = C.BASE;
+          this.ui.log(`${pl.name} captured ${s.players[c.p].name}'s token!`, pl.seat);
+        });
+        this.board.layout(this.view);
+        this.ui.setStatus(`${pl.name} captured ${res.captured.length > 1 ? res.captured.length + ' tokens' : s.players[res.captured[0].p].name + "'s token"}!`, pl.seat);
+        await this.sleep(650);
+        if (id !== this.id) return;
+      } else if (res.finished) {
+        this.sound.finish();
+        this.ui.log(`${pl.name} got a token home!`, pl.seat);
+        this.ui.setStatus(`${pl.name} got a token home! 🎉`, pl.seat);
+        await this.sleep(500);
+        if (id !== this.id) return;
+      }
+
+      this.view = s.tokens.map((r) => r.slice());
+      this.board.layout(this.view);
+      this.ui.renderPlayers(s);
+
+      if (res.won) {
+        this.busy = false;
+        this.storage.clearGame();
+        this.board.setActiveSeat(-1);
+        this.ui.setStatus(`${pl.name} wins the game! 🏆`, pl.seat);
+        this.ui.log(`${pl.name} wins!`, pl.seat);
+        this.sound.win();
+        await this.sleep(500);
+        if (id !== this.id) return;
+        this.ui.showWinner(pl, s.moveCount);
+        return;
+      }
+      if (res.extraTurn) {
+        const why = res.dice === 6 ? 'a six' : res.captured.length ? 'a capture' : 'reaching home';
+        this.ui.log(`${pl.name} rolls again (${why})`, pl.seat);
+      }
+      this.save();
+      this.busy = false;
+      this.beginTurn();
+    }
+  }
+
+  function isTyping(el) {
+    return el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
+  }
+  function modalOpen() { return !!document.querySelector('.modal:not([hidden])'); }
+
+  L.GameController = GameController;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
+ * main.js — Application bootstrap: wires menu, controller, sound and top-bar controls.
+ */
+(function () {
+  'use strict';
+  const L = window.Ludo;
+  const $ = (s) => document.querySelector(s);
+
+  const settings = L.UI.sanitizeSettings(L.Storage.loadSettings());
+  const sound = new L.SoundManager(settings.sound);
+  const board = new L.Board($('#board'));
+  const dice = new L.UI.DiceView($('#dice'), $('#roll-btn'));
+  const game = new L.GameController({ board, dice, sound, storage: L.Storage, ui: L.UI });
+
+  // ?speed=0.05 makes every delay shorter (used by automated tests); otherwise the "Fast" option decides
+  const urlSpeed = parseFloat(new URLSearchParams(location.search).get('speed'));
+  const speed = () => (urlSpeed > 0 ? urlSpeed : settings.fast ? 0.45 : 1);
+  const gameOpts = () => ({ speed: speed(), autoMove: settings.autoMove });
+
+  const save = () => L.Storage.saveSettings(settings);
+
+  function refreshResume() {
+    let ok = false;
+    const saved = L.Storage.loadGame();
+    if (saved && saved.state) { try { L.Engine.validateState(saved.state); ok = saved.state.phase !== 'over'; } catch (e) { ok = false; } }
+    if (!ok && saved) L.Storage.clearGame();
+    menu.setResumeVisible(ok);
+  }
+
+  function toggleSound() {
+    settings.sound = !settings.sound;
+    sound.setEnabled(settings.sound);
+    L.UI.setSoundIcon(settings.sound);
+    menu.renderSound(settings.sound);
+    save();
+  }
+
+  const menu = new L.UI.Menu(settings, {
+    click: () => sound.click(),
+    save,
+    toggleSound,
+    rules: () => L.UI.showModal('rules-modal'),
+    start() {
+      save();
+      L.Storage.clearGame();
+      game.start(L.UI.buildPlayers(settings), settings.options, gameOpts());
+    },
+    resume() {
+      const saved = L.Storage.loadGame();
+      try { game.resume(saved.state, gameOpts()); }
+      catch (e) { L.Storage.clearGame(); refreshResume(); }
+    },
+  });
+
+  L.UI.setSoundIcon(settings.sound);
+  refreshResume();
+
+  // top-bar controls
+  async function backToMenu() {
+    if (game.hasGame && game.state.phase !== 'over') {
+      const wasPaused = game.paused;
+      game.setPaused(true);
+      const ok = await L.UI.confirm('Leave the game? Your progress is saved and can be resumed from the menu.');
+      if (!ok) { game.setPaused(wasPaused); return; }
+    }
+    game.save();
+    game.stop();
+    L.UI.hideModal('win-modal');
+    refreshResume();
+    L.UI.showScreen('menu');
+  }
+  $('#btn-menu').addEventListener('click', () => { sound.click(); backToMenu(); });
+  $('#btn-pause').addEventListener('click', () => { sound.click(); game.togglePause(); });
+  $('#btn-resume-game').addEventListener('click', () => { sound.click(); game.togglePause(); });
+  $('#btn-restart').addEventListener('click', async () => {
+    sound.click();
+    if (!game.hasGame) return;
+    const wasPaused = game.paused;
+    game.setPaused(true);
+    const ok = game.state.phase === 'over' || await L.UI.confirm('Restart the game with the same players?');
+    if (ok) game.restart(); else game.setPaused(wasPaused);
+  });
+  $('#btn-sound').addEventListener('click', toggleSound);
+  $('#btn-rules').addEventListener('click', () => { sound.click(); L.UI.showModal('rules-modal'); });
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+    sound.click(); L.UI.hideModal(b.dataset.close);
+  }));
+  $('#btn-again').addEventListener('click', () => { sound.click(); game.restart(); });
+  $('#btn-win-menu').addEventListener('click', () => { sound.click(); game.stop(); L.UI.hideModal('win-modal'); refreshResume(); L.UI.showScreen('menu'); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('#rules-modal:not([hidden])').forEach((m) => { m.hidden = true; });
+  });
+
+  // exposed for debugging / automated browser tests
+  window.__ludo = { game, settings, menu };
+})();
+
+</script>
+</body>
+</html>
